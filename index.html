@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Ranking da Moto</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{margin:0;font-family:Arial;background:#020617;color:#fff}
+h1{text-align:center;padding:20px;font-size:32px;background:#000;border-bottom:3px solid #facc15}
+.container{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:20px}
+.sector{background:#0f172a;border-radius:16px;padding:20px}
+.sector h2{text-align:center;color:#38bdf8}
+table{width:100%;border-collapse:collapse;margin-bottom:10px}
+th,td{padding:6px}
+th{background:#1e293b}
+tr:nth-child(even){background:#020617}
+button{padding:8px 12px;border:none;border-radius:8px;margin:4px;cursor:pointer}
+.admin{background:#22c55e;color:#000}
+.logout{background:#ef4444;color:#fff}
+canvas{background:#020617;border-radius:10px}
+#adminPanel{display:none;text-align:center}
+</style>
+</head>
+
+<body>
+
+<h1 onclick="login()">RANKING DA MOTO</h1>
+
+<div id="adminPanel">
+<button class="admin" onclick="lancar()">Novo lançamento</button>
+<button class="admin" onclick="zerar()">Zerar ranking</button>
+<button class="logout" onclick="logout()">Sair</button>
+</div>
+
+<div class="container" id="container"></div>
+
+<script>
+
+const SENHA="1234"; 
+let admin=false;
+
+const setores=["Moto","Separação","Folhagem","Serviços Gerais","Bandeja"];
+
+let dados=JSON.parse(localStorage.getItem("rankingMoto"))||{
+ "Moto":[{nome:"",pontos:0}],
+ "Separação":[{nome:"",pontos:0}],
+ "Folhagem":[{nome:"",pontos:0}],
+ "Serviços Gerais":[{nome:"",pontos:0}],
+ "Bandeja":[{nome:"",pontos:0}]
+};
+
+function salvar(){localStorage.setItem("rankingMoto",JSON.stringify(dados));}
+
+function login(){
+ const s=prompt("Senha:");
+ if(s===SENHA){
+  admin=true;
+  document.getElementById("adminPanel").style.display="block";
+ }
+}
+
+function logout(){
+ admin=false;
+ document.getElementById("adminPanel").style.display="none";
+}
+
+function lancar(){
+ if(!admin)return;
+ const setor=prompt("Setor: Moto, Separação, Folhagem, Serviços Gerais, Bandeja");
+ const nome=prompt("Nome:");
+ const pontos=Number(prompt("Pontos (+ ou -):"));
+ const pessoa=dados[setor].find(p=>p.nome===nome);
+
+ if(pessoa){
+  pessoa.pontos+=pontos;
+ }else{
+  dados[setor].push({nome,pontos});
+ }
+
+ salvar();
+ render();
+}
+
+function zerar(){
+ if(confirm("Deseja zerar todo o ranking?")){
+  setores.forEach(s=>dados[s].forEach(p=>p.pontos=0));
+  salvar();
+  render();
+ }
+}
+
+function render(){
+ const c=document.getElementById("container");
+ c.innerHTML="";
+
+ setores.forEach(s=>{
+  const d=[...dados[s]].sort((a,b)=>b.pontos-a.pontos);
+
+  let linhas="",labels=[],valores=[];
+  d.forEach((p,i)=>{
+    linhas+=`<tr><td>${i+1}</td><td>${p.nome}</td><td>${p.pontos}</td></tr>`;
+    labels.push(p.nome);
+    valores.push(p.pontos);
+  });
+
+  const div=document.createElement("div");
+  div.className="sector";
+
+  div.innerHTML=`
+   <h2>${s}</h2>
+   <table>
+    <tr><th>#</th><th>Nome</th><th>Pontos</th></tr>
+    ${linhas}
+   </table>
+   <canvas id="${s}" height="140"></canvas>
+  `;
+
+  c.appendChild(div);
+
+  new Chart(document.getElementById(s),{
+   type:"bar",
+   data:{labels:labels,datasets:[{data:valores}]},
+   options:{plugins:{legend:{display:false}}}
+  });
+ });
+}
+
+setInterval(render,4000);
+render();
+
+</script>
+
+</body>
+</html>
